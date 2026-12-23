@@ -11,7 +11,7 @@ This repository implements the core quantitative pipeline for vanilla equity der
 1. **Analytical Pricing & Greeks (`black_scholes.py`):** Closed-form Black-Scholes-Merton prices and first/second-order sensitivities ($\Delta, \Gamma, \mathcal{V}, \Theta, \rho$) for European options without dividends, vectorized over NumPy arrays.
 2. **Binomial Tree Valuation (`binomial.py`, `convergence.py`):** Recombining Cox-Ross-Rubinstein (CRR) tree supporting both European and American early-exercise payoffs, with numerical convergence analysis against Black-Scholes.
 3. **Implied Volatility Solver (`implied_vol.py`):** Hybrid root-finding solver combining Newton-Raphson (using analytical Vega) with a bracketed Brent fallback (`brentq`) and strict no-arbitrage bound checks.
-4. **Monte Carlo Delta-Hedging Simulator (`hedging.py`, `hedging_analysis.py`):** Self-financing discrete hedging engine under exact Geometric Brownian Motion (GBM) paths, measuring replication error, transaction-cost drag, and tail risk ($\text{VaR}_{95\%}$, $\text{CVaR}_{95\%}$).
+4. **Monte Carlo Delta-Hedging Simulator (`hedging.py`, `hedging_analysis.py`):** Self-financing discrete hedging engine under exact Geometric Brownian Motion (GBM) paths, measuring replication error, transaction-cost drag, and tail risk (VaR 95%, CVaR 95%).
 
 ---
 
@@ -55,7 +55,7 @@ Given an observed option price $V_{\text{mkt}}$, `implied_volatility` solves $f(
 
 $$S_{t+\Delta t} = S_t \exp\left(\left(\mu - \frac{1}{2}\sigma^2\right)\Delta t + \sigma\sqrt{\Delta t}\,Z\right), \qquad Z \sim \mathcal{N}(0, 1)$$
 
-At each date $t_i$, the cash account accrues interest at rate $r$, the hedge ratio is updated to $\Delta_i$, and a proportional transaction cost $\text{tc\_rate} \cdot \vert{}\Delta_i - \Delta_{i-1}\vert{} \cdot S_{t_i}$ is deducted.
+At each date $t_i$, the cash account accrues interest at rate $r$, the hedge ratio is updated to $\Delta_i$, and a proportional transaction cost $c \cdot \vert{}\Delta_i - \Delta_{i-1}\vert{} \cdot S_{t_i}$ (where $c$ is `tc_rate`) is deducted.
 
 ### Results: Rebalancing Frequency vs. Transaction Costs
 Short ATM call with $S_0 = K = 100$, $T = 1$, $r = 0.05$, $\sigma = 0.20$ across **5,000 Monte Carlo paths** (`seed=42`):
@@ -73,7 +73,7 @@ Short ATM call with $S_0 = K = 100$, $T = 1$, $r = 0.05$, $\sigma = 0.20$ across
 
 **Key Takeaways:**
 - **Without transaction costs**, hedging P&L remains unbiased ($\text{mean} \approx 0$) and standard deviation scales as $O(1/\sqrt{N})$: moving from weekly to daily rebalancing cuts replication volatility by more than half ($0.9379 \to 0.4402$, matching $\sqrt{252/52} \approx 2.20$).
-- **With 10 bps transaction costs**, increasing rebalancing frequency still reduces variance and tail risk ($\text{CVaR}_{95\%}$ drops from $2.71$ to $1.87$), but cumulative trading costs rise from $0.35$ to $0.62$ (~6% of the initial option premium), shifting expected P&L further negative.
+- **With 10 bps transaction costs**, increasing rebalancing frequency still reduces variance and tail risk (CVaR 95% drops from $2.71$ to $1.87$), but cumulative trading costs rise from $0.35$ to $0.62$ (~6% of the initial option premium), shifting expected P&L further negative.
 
 ---
 
